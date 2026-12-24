@@ -23,6 +23,7 @@ CrateTableModel::CrateTableModel(
                   pParent,
                   pTrackCollectionManager,
                   "mixxx.db.model.crate") {
+    setHighlightTracksInPlaylists(true);
 }
 
 void CrateTableModel::selectCrate(CrateId crateId) {

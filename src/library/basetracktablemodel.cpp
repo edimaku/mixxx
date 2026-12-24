@@ -124,7 +124,28 @@ BaseTrackTableModel::BaseTrackTableModel(
           m_previewDeckGroup(PlayerManager::groupForPreviewDeck(0)),
           m_backgroundColorOpacity(WLibrary::kDefaultTrackTableBackgroundColorOpacity),
           m_trackPlayedColor(QColor(WTrackTableView::kDefaultTrackPlayedColor)),
-          m_trackMissingColor(QColor(WTrackTableView::kDefaultTrackMissingColor)) {
+          m_trackMissingColor(QColor(WTrackTableView::kDefaultTrackMissingColor)),
+          m_trackInPlaylistColor(WTrackTableView::kDefaultTrackInPlaylistColor),
+          m_highlightTracksInPlaylists(false) {
+    // Repaint the 'in playlist' highlight as soon as the membership changes
+    const auto* pPlaylistDao =
+            &pTrackCollectionManager->internalCollection()->getPlaylistDAO();
+    connect(pPlaylistDao,
+            &PlaylistDAO::playlistContentChanged,
+            this,
+            &BaseTrackTableModel::slotPlaylistMembershipChanged);
+    connect(pPlaylistDao,
+            &PlaylistDAO::tracksAdded,
+            this,
+            &BaseTrackTableModel::slotPlaylistMembershipChanged);
+    connect(pPlaylistDao,
+            &PlaylistDAO::tracksRemoved,
+            this,
+            &BaseTrackTableModel::slotPlaylistMembershipChanged);
+    connect(pPlaylistDao,
+            &PlaylistDAO::deleted,
+            this,
+            &BaseTrackTableModel::slotPlaylistMembershipChanged);
     connect(&pTrackCollectionManager->internalCollection()->getTrackDAO(),
             &TrackDAO::tracksRemoved,
             this,
@@ -353,6 +374,14 @@ QAbstractItemDelegate* BaseTrackTableModel::delegateForColumn(
             [this](QColor col) {
                 m_trackMissingColor = col;
             });
+    // Same for the 'in playlist' color
+    m_trackInPlaylistColor = pTableView->getTrackInPlaylistColor();
+    connect(pTableView,
+            &WTrackTableView::trackInPlaylistColorChanged,
+            this,
+            [this](QColor col) {
+                m_trackInPlaylistColor = col;
+            });
     if (index == fieldIndex(ColumnCache::COLUMN_LIBRARYTABLE_RATING)) {
         return new StarDelegate(pTableView);
     } else if (index == fieldIndex(ColumnCache::COLUMN_LIBRARYTABLE_BPM)) {
@@ -449,6 +478,19 @@ QVariant BaseTrackTableModel::data(
                 return QVariant::fromValue(m_trackPlayedColor);
             }
         }
+        // Custom text color for tracks that are already in a playlist
+        if (isTrackInRegularPlaylist(index)) {
+            return QVariant::fromValue(m_trackInPlaylistColor);
+        }
+    } else if (role == Qt::FontRole) {
+        // Italic, so the mark is also visible for played (dimmed) tracks.
+        // The delegate resolves this against the font of the view.
+        if (isTrackInRegularPlaylist(index)) {
+            QFont font;
+            font.setItalic(true);
+            return font;
+        }
+        return QVariant();
     }
 
     // Return the preferred (default) width of the Color column.
@@ -1074,6 +1116,23 @@ void BaseTrackTableModel::slotRefreshOverviewRows(const QList<int>& rows) {
         return;
     }
     emitDataChangedForMultipleRowsInColumn(rows, column);
+}
+
+bool BaseTrackTableModel::isTrackInRegularPlaylist(
+        const QModelIndex& index) const {
+    return m_highlightTracksInPlaylists &&
+            m_pTrackCollectionManager->internalCollection()
+                    ->getPlaylistDAO()
+                    .isTrackInRegularPlaylist(getTrackId(index));
+}
+
+void BaseTrackTableModel::slotPlaylistMembershipChanged() {
+    if (!m_highlightTracksInPlaylists || rowCount() <= 0 || columnCount() <= 0) {
+        return;
+    }
+    emit dataChanged(index(0, 0),
+            index(rowCount() - 1, columnCount() - 1),
+            {Qt::ForegroundRole, Qt::FontRole});
 }
 
 void BaseTrackTableModel::slotRefreshAllRows() {

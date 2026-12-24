@@ -115,6 +115,16 @@ class WTrackTableView : public WLibraryTableView {
     QColor getTrackMissingColor() const {
         return m_trackMissingColor;
     }
+    // Text color for tracks that are already in at least one regular playlist
+    // (not Auto DJ, not History). Default: orange
+    static constexpr QColor kDefaultTrackInPlaylistColor = QColor(0xe8, 0xa3, 0x3d);
+    Q_PROPERTY(QColor trackInPlaylistColor
+                    MEMBER m_trackInPlaylistColor
+                            NOTIFY trackInPlaylistColorChanged
+                                    DESIGNABLE true);
+    QColor getTrackInPlaylistColor() const {
+        return m_trackInPlaylistColor;
+    }
     // Color for the track drop indicator line. Default: red
     static constexpr QColor kDefaultDropIndicatorColor = QColor(0xff, 0x00, 0x00);
     Q_PROPERTY(QColor dropIndicatorColor
@@ -127,6 +137,7 @@ class WTrackTableView : public WLibraryTableView {
     void focusBorderColorChanged(QColor col);
     void trackPlayedColorChanged(QColor col);
     void trackMissingColorChanged(QColor col);
+    void trackInPlaylistColorChanged(QColor col);
     void dropIndicatorColorChanged(QColor col);
 
   public slots:
@@ -204,6 +215,7 @@ class WTrackTableView : public WLibraryTableView {
     QColor m_focusBorderColor;
     QColor m_trackPlayedColor;
     QColor m_trackMissingColor;
+    QColor m_trackInPlaylistColor;
     QColor m_dropIndicatorColor;
     bool m_sorting;
 

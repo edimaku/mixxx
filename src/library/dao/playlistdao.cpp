@@ -20,6 +20,36 @@ PlaylistDAO::PlaylistDAO()
 void PlaylistDAO::initialize(const QSqlDatabase& database) {
     DAO::initialize(database);
     populatePlaylistMembershipCache();
+    populateNonRegularPlaylistIdsCache();
+}
+
+void PlaylistDAO::populateNonRegularPlaylistIdsCache() {
+    m_nonRegularPlaylistIds.clear();
+    QSqlQuery query(m_database);
+    query.prepare(QStringLiteral(
+            "SELECT id FROM Playlists WHERE hidden != :hidden"));
+    query.bindValue(":hidden", static_cast<int>(PLHT_NOT_HIDDEN));
+    if (!query.exec()) {
+        LOG_FAILED_QUERY(query);
+        return;
+    }
+    while (query.next()) {
+        m_nonRegularPlaylistIds.insert(query.value(0).toInt());
+    }
+}
+
+bool PlaylistDAO::isTrackInRegularPlaylist(TrackId trackId) const {
+    if (!trackId.isValid()) {
+        return false;
+    }
+    for (auto it = m_playlistsTrackIsIn.constFind(trackId);
+            it != m_playlistsTrackIsIn.constEnd() && it.key() == trackId;
+            ++it) {
+        if (!m_nonRegularPlaylistIds.contains(it.value())) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void PlaylistDAO::populatePlaylistMembershipCache() {
@@ -89,6 +119,9 @@ int PlaylistDAO::createPlaylist(const QString& name, const HiddenType hidden) {
     int playlistId = query.lastInsertId().toInt();
     // Commit the transaction
     transaction.commit();
+    if (hidden != PLHT_NOT_HIDDEN) {
+        m_nonRegularPlaylistIds.insert(playlistId);
+    }
     emit added(playlistId);
     return playlistId;
 }
@@ -246,6 +279,8 @@ void PlaylistDAO::deletePlaylist(const int playlistId) {
         }
     }
 
+    m_nonRegularPlaylistIds.remove(playlistId);
+
     emit deleted(playlistId);
     if (!playedTrackIds.isEmpty()) {
         emit tracksRemovedFromPlayedHistory(playedTrackIds);
@@ -300,6 +335,8 @@ bool PlaylistDAO::deletePlaylists(const QStringList& idStringList) {
             ++it;
         }
     }
+
+    m_nonRegularPlaylistIds.subtract(deletedIds);
 
     emit deleted(kInvalidPlaylistId);
     if (!playedTrackIds.isEmpty()) {

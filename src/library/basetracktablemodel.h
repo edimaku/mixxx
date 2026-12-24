@@ -244,7 +244,16 @@ class BaseTrackTableModel : public QAbstractTableModel, public TrackModel {
         return false;
     }
 
+    /// Mark tracks that are already in a regular playlist (color + italic).
+    /// Off by default, enabled by the Tracks and Crates models. Must stay off
+    /// for external libraries, where getTrackId() is expensive.
+    void setHighlightTracksInPlaylists(bool enable) {
+        m_highlightTracksInPlaylists = enable;
+    }
+
   private slots:
+    void slotPlaylistMembershipChanged();
+
     void slotTrackChanged(
             const QString& group,
             TrackPointer pNewTrack,
@@ -275,6 +284,8 @@ class BaseTrackTableModel : public QAbstractTableModel, public TrackModel {
     virtual TrackId doGetTrackId(
             const TrackPointer& pTrack) const;
 
+    bool isTrackInRegularPlaylist(const QModelIndex& index) const;
+
     QVariant composeCoverArtToolTipHtml(
             const QModelIndex& index) const;
 
@@ -289,6 +300,8 @@ class BaseTrackTableModel : public QAbstractTableModel, public TrackModel {
     double m_backgroundColorOpacity;
     QColor m_trackPlayedColor;
     QColor m_trackMissingColor;
+    QColor m_trackInPlaylistColor;
+    bool m_highlightTracksInPlaylists;
 
     ColumnCache m_columnCache;
 

@@ -75,3 +75,34 @@ TEST_F(PlaylistDAOTest, deletePlaylistsUpdatesMembership) {
 
     EXPECT_EQ(QSet<int>{playlistId2}, playlistsTrackIsIn(trackId));
 }
+
+TEST_F(PlaylistDAOTest, isTrackInRegularPlaylistIgnoresAutoDJAndHistory) {
+    const TrackId trackId(QVariant(1));
+    const int autoDjId = playlistDao().createPlaylist(
+            AUTODJ_TABLE, PlaylistDAO::PLHT_AUTO_DJ);
+    const int historyId = playlistDao().createPlaylist(
+            "history", PlaylistDAO::PLHT_SET_LOG);
+    const int regularId = playlistDao().createPlaylist("regular");
+    const int regularId2 = playlistDao().createPlaylist("regular 2");
+
+    EXPECT_FALSE(playlistDao().isTrackInRegularPlaylist(TrackId()));
+    EXPECT_FALSE(playlistDao().isTrackInRegularPlaylist(trackId));
+
+    ASSERT_TRUE(playlistDao().appendTrackToPlaylist(trackId, autoDjId));
+    ASSERT_TRUE(playlistDao().appendTrackToPlaylist(trackId, historyId));
+    EXPECT_FALSE(playlistDao().isTrackInRegularPlaylist(trackId));
+
+    ASSERT_TRUE(playlistDao().appendTrackToPlaylist(trackId, regularId));
+    EXPECT_TRUE(playlistDao().isTrackInRegularPlaylist(trackId));
+    playlistDao().removeTrackFromPlaylist(regularId, 1);
+    EXPECT_FALSE(playlistDao().isTrackInRegularPlaylist(trackId));
+
+    ASSERT_TRUE(playlistDao().appendTrackToPlaylist(trackId, regularId));
+    playlistDao().deletePlaylist(regularId);
+    EXPECT_FALSE(playlistDao().isTrackInRegularPlaylist(trackId));
+
+    ASSERT_TRUE(playlistDao().appendTrackToPlaylist(trackId, regularId2));
+    EXPECT_TRUE(playlistDao().isTrackInRegularPlaylist(trackId));
+    ASSERT_TRUE(playlistDao().deletePlaylists({QString::number(regularId2)}));
+    EXPECT_FALSE(playlistDao().isTrackInRegularPlaylist(trackId));
+}

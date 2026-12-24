@@ -122,6 +122,10 @@ class PlaylistDAO : public QObject, public virtual DAO {
     bool isTrackInPlaylist(TrackId trackId, const int playlistId) const;
 
     void getPlaylistsTrackIsIn(TrackId trackId, QSet<int>* playlistSet) const;
+    /// Returns true if the track is in at least one regular playlist, i.e.
+    /// not just in the Auto DJ queue or in History.
+    /// Uses only in-memory caches, so it is cheap enough for painting.
+    bool isTrackInRegularPlaylist(TrackId trackId) const;
 
     void setCurrentHistoryPlaylistId(int id) {
         m_currentHistoryPlaylist = id;
@@ -156,8 +160,11 @@ class PlaylistDAO : public QObject, public virtual DAO {
                                  const QHash<int,TrackId>* pTrackPositionIds,
                                  int* pTrackDistance);
     void populatePlaylistMembershipCache();
+    void populateNonRegularPlaylistIdsCache();
 
     QMultiHash<TrackId, int> m_playlistsTrackIsIn;
+    // Ids of hidden playlists (Auto DJ queue, History)
+    QSet<int> m_nonRegularPlaylistIds;
     int m_currentHistoryPlaylist;
     AutoDJProcessor* m_pAutoDJProcessor;
     DISALLOW_COPY_AND_ASSIGN(PlaylistDAO);
