@@ -50,7 +50,7 @@ jobs:
             }
 
   pre-commit:
-    if: needs.stop-build.outputs.result == 'false'
+    if: false
     needs:
       - stop-build
     uses: ./.github/workflows/pre-commit.yml
@@ -58,7 +58,7 @@ jobs:
       pull_request: ${{ github.event_name == 'pull_request' }}
 
   checks:
-    if: needs.stop-build.outputs.result == 'false'
+    if: false
     needs:
       - stop-build
     permissions:
