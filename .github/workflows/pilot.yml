@@ -1,0 +1,28 @@
+name: Mixxx Pilot
+on:
+  push:
+    branches: [mixxx-pilot]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - run: sh build.sh
+      - name: Smoke test
+        run: |
+          ./Mixxx-Pilot.app/Contents/MacOS/Mixxx-Pilot & 
+          sleep 6
+          curl -sf http://127.0.0.1:8765/ | grep -q "Mixxx Pilot"
+          K=$(defaults read io.github.edimaku.mixxxpilot key)
+          clang -Wno-deprecated-declarations -framework CoreMIDI -framework CoreFoundation test/midi_test.c -o midi_test
+          ./midi_test "$K"
+          kill %1
+      - run: |
+          otool -l Mixxx-Pilot.app/Contents/MacOS/Mixxx-Pilot | grep -E "minos|cputype" || true
+          hdiutil create -volname Mixxx-Pilot -srcfolder Mixxx-Pilot.app -ov -format UDZO Mixxx-Pilot.dmg
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          archive: "false"
+          path: Mixxx-Pilot.dmg

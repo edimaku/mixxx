@@ -1,0 +1,42 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#14161a"><link rel="icon" href="data:,"><title>Mixxx Pilot</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;margin:0;background:#14161a;color:#eceef1;font:18px/1.35 system-ui,sans-serif;overscroll-behavior:none}
+body{display:flex;flex-direction:column;gap:16px;padding:16px;max-width:520px;margin:auto;height:100dvh}
+#st{min-height:26px;text-align:center;color:#9aa1ab;font-size:16px}#st.bad{color:#ff8f5e}
+#s{flex:1;min-height:160px;position:relative;background:#23262c;border-radius:20px;overflow:hidden;touch-action:none}
+#f{position:absolute;left:0;right:0;bottom:0;background:#e07a1f}
+#s.m #f{background:#4a4f58}
+#n{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 1px 6px #0009}
+.r{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{min-height:92px;border:0;border-radius:18px;background:#2d3138;color:inherit;font:600 19px system-ui,sans-serif;touch-action:manipulation}
+button[aria-pressed=true]{background:#c62f2f;color:#fff}.off{opacity:.45}
+</style></head><body><div id="st" role="status">Łączę…</div>
+<div id="s" role="slider" aria-label="Głośność" aria-valuemin="0" aria-valuemax="100"><div id="f"></div><div id="n">–</div></div>
+<div class="r"><button id="mute" aria-pressed="false">Wycisz</button><button id="mic" aria-pressed="false">Mikrofon<br>wyłączony</button></div>
+<script>
+const $=i=>document.getElementById(i);let key='',mem={};
+const load=()=>{try{return localStorage.getItem('k')||''}catch(e){return ''}},save=k=>{try{localStorage.setItem('k',k)}catch(e){}};
+key=location.hash.slice(1)||load();if(key)save(key);
+let S={v:0,mute:0,mic:0,ok:0},drag=null,want=null,busy=false,hold=0,asked=false;
+function draw(){const p=Math.round(S.v/127*100);$('f').style.height=p+'%';$('n').textContent=p+'%';$('s').setAttribute('aria-valuenow',p);
+ $('s').className=S.mute?'m':'';$('mute').setAttribute('aria-pressed',!!S.mute);$('mute').textContent=S.mute?'Wyciszone – włącz':'Wycisz';
+ $('mic').setAttribute('aria-pressed',!!S.mic);$('mic').innerHTML='Mikrofon<br>'+(S.mic?'WŁĄCZONY':'wyłączony');
+ document.querySelectorAll('#s,.r').forEach(e=>e.classList.toggle('off',!S.ok))}
+function st(t,b){$('st').textContent=t;$('st').className=b?'bad':''}
+async function req(m,u,b){const c=new AbortController(),t=setTimeout(()=>c.abort(),2500);
+ try{const r=await fetch(u,{method:m,body:b,headers:{'X-Key':key},cache:'no-store',signal:c.signal});
+ if(r.status==403){if(!asked){asked=true;const k=prompt('Kod z menu Pilot na iMacu:');if(k){key=k.trim();save(key);asked=false}else st('Zły kod. Odśwież stronę.',1)}return null}
+ return r.ok?await r.json():null}finally{clearTimeout(t)}}
+async function poll(){if(!document.hidden){try{const j=await req('GET','/s');if(j){const live=drag||Date.now()<hold;if(live)j.v=S.v;S=j;draw();
+ st(S.ok?'Połączono z Mixxx':'Mixxx nie odpowiada. Najpierw Pilot, potem Mixxx.',!S.ok)}}catch(e){S.ok=0;draw();st('Brak połączenia z iMakiem',1)}}setTimeout(poll,400)}
+async function cmd(c,v){try{await req('POST','/c',c+'='+v)}catch(e){st('Polecenie nie dotarło',1)}}
+async function pump(){if(busy)return;busy=true;while(want!==null){const v=want;want=null;hold=Date.now()+1500;await cmd('v',v)}busy=false}
+const s=$('s');
+s.onpointerdown=e=>{if(!S.ok)return;s.setPointerCapture(e.pointerId);drag={y:e.clientY,v:S.v}};
+s.onpointermove=e=>{if(!drag)return;const v=Math.max(0,Math.min(127,Math.round(drag.v+(drag.y-e.clientY)/s.clientHeight*127)));if(v!=S.v){S.v=v;draw();want=v;pump()}};
+s.onpointerup=s.onpointercancel=()=>{drag=null};
+$('mute').onclick=()=>{if(S.ok)cmd('mute',S.mute?0:1)};$('mic').onclick=()=>{if(S.ok)cmd('mic',S.mic?0:1)};
+draw();poll();
+</script></body></html>

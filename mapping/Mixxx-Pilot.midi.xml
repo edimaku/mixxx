@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MixxxControllerPreset schemaVersion="1" mixxxVersion="2.4+">
+    <info>
+        <name>Mixxx Pilot</name>
+        <author>edimaku</author>
+        <description>Volume, mute and microphone from a phone.</description>
+    </info>
+    <controller id="Mixxx Pilot">
+        <scriptfiles>
+            <file filename="Mixxx-Pilot.js" functionprefix="MixxxPilot"/>
+        </scriptfiles>
+        <controls>
+            <control>
+                <group>[Master]</group>
+                <key>MixxxPilot.volume</key>
+                <status>0xB0</status>
+                <midino>0x10</midino>
+                <options><script-binding/></options>
+            </control>
+            <control>
+                <group>[Master]</group>
+                <key>MixxxPilot.mute</key>
+                <status>0xB0</status>
+                <midino>0x11</midino>
+                <options><script-binding/></options>
+            </control>
+            <control>
+                <group>[Microphone]</group>
+                <key>MixxxPilot.mic</key>
+                <status>0xB0</status>
+                <midino>0x12</midino>
+                <options><script-binding/></options>
+            </control>
+        </controls>
+        <outputs/>
+    </controller>
+</MixxxControllerPreset>
