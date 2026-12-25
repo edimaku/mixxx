@@ -126,6 +126,7 @@ BaseTrackTableModel::BaseTrackTableModel(
           m_trackPlayedColor(QColor(WTrackTableView::kDefaultTrackPlayedColor)),
           m_trackMissingColor(QColor(WTrackTableView::kDefaultTrackMissingColor)),
           m_trackInPlaylistColor(WTrackTableView::kDefaultTrackInPlaylistColor),
+          m_trackInPlaylistPlayedColor(WTrackTableView::kDefaultTrackInPlaylistPlayedColor),
           m_highlightTracksInPlaylists(false) {
     // Repaint the 'in playlist' highlight as soon as the membership changes
     const auto* pPlaylistDao =
@@ -382,6 +383,13 @@ QAbstractItemDelegate* BaseTrackTableModel::delegateForColumn(
             [this](QColor col) {
                 m_trackInPlaylistColor = col;
             });
+    m_trackInPlaylistPlayedColor = pTableView->getTrackInPlaylistPlayedColor();
+    connect(pTableView,
+            &WTrackTableView::trackInPlaylistPlayedColorChanged,
+            this,
+            [this](QColor col) {
+                m_trackInPlaylistPlayedColor = col;
+            });
     if (index == fieldIndex(ColumnCache::COLUMN_LIBRARYTABLE_RATING)) {
         return new StarDelegate(pTableView);
     } else if (index == fieldIndex(ColumnCache::COLUMN_LIBRARYTABLE_BPM)) {
@@ -465,25 +473,27 @@ QVariant BaseTrackTableModel::data(
                 missingRaw.toBool()) {
             return QVariant::fromValue(m_trackMissingColor);
         }
-        if (s_bApplyPlayedTrackColor) {
-            // Custom text color for played tracks
-            auto playedRaw = rawSiblingValue(
-                    index,
-                    ColumnCache::COLUMN_LIBRARYTABLE_PLAYED);
-            if (!playedRaw.isNull() &&
-                    playedRaw.canConvert<bool>() &&
-                    playedRaw.toBool()) {
-                // TODO Maybe adjust color for bright track colors?
-                // Here or in DefaultDelegate
-                return QVariant::fromValue(m_trackPlayedColor);
-            }
-        }
-        // Custom text color for tracks that are already in a playlist
+        const auto playedRaw = rawSiblingValue(
+                index,
+                ColumnCache::COLUMN_LIBRARYTABLE_PLAYED);
+        const bool played = !playedRaw.isNull() &&
+                playedRaw.canConvert<bool>() &&
+                playedRaw.toBool();
+        // Custom text colors for tracks that are already in a playlist.
+        // These take precedence over the 'played' color.
         if (isTrackInRegularPlaylist(index)) {
-            return QVariant::fromValue(m_trackInPlaylistColor);
+            return QVariant::fromValue(played
+                            ? m_trackInPlaylistPlayedColor
+                            : m_trackInPlaylistColor);
+        }
+        // Custom text color for played tracks
+        if (played && s_bApplyPlayedTrackColor) {
+            // TODO Maybe adjust color for bright track colors?
+            // Here or in DefaultDelegate
+            return QVariant::fromValue(m_trackPlayedColor);
         }
     } else if (role == Qt::FontRole) {
-        // Italic, so the mark is also visible for played (dimmed) tracks.
+        // Italic, so the mark does not rely on the text color alone.
         // The delegate resolves this against the font of the view.
         if (isTrackInRegularPlaylist(index)) {
             QFont font;

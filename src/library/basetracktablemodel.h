@@ -301,6 +301,7 @@ class BaseTrackTableModel : public QAbstractTableModel, public TrackModel {
     QColor m_trackPlayedColor;
     QColor m_trackMissingColor;
     QColor m_trackInPlaylistColor;
+    QColor m_trackInPlaylistPlayedColor;
     bool m_highlightTracksInPlaylists;
 
     ColumnCache m_columnCache;

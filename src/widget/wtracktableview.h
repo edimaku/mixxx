@@ -116,14 +116,24 @@ class WTrackTableView : public WLibraryTableView {
         return m_trackMissingColor;
     }
     // Text color for tracks that are already in at least one regular playlist
-    // (not Auto DJ, not History). Default: orange
-    static constexpr QColor kDefaultTrackInPlaylistColor = QColor(0xe8, 0xa3, 0x3d);
+    // (not Auto DJ, not History). Default: light green
+    static constexpr QColor kDefaultTrackInPlaylistColor = QColor(0x7d, 0xff, 0x7d);
     Q_PROPERTY(QColor trackInPlaylistColor
                     MEMBER m_trackInPlaylistColor
                             NOTIFY trackInPlaylistColorChanged
                                     DESIGNABLE true);
     QColor getTrackInPlaylistColor() const {
         return m_trackInPlaylistColor;
+    }
+    // Text color for tracks that are in a regular playlist and have already been
+    // played in this session. Default: orange
+    static constexpr QColor kDefaultTrackInPlaylistPlayedColor = QColor(0xe8, 0xa3, 0x3d);
+    Q_PROPERTY(QColor trackInPlaylistPlayedColor
+                    MEMBER m_trackInPlaylistPlayedColor
+                            NOTIFY trackInPlaylistPlayedColorChanged
+                                    DESIGNABLE true);
+    QColor getTrackInPlaylistPlayedColor() const {
+        return m_trackInPlaylistPlayedColor;
     }
     // Color for the track drop indicator line. Default: red
     static constexpr QColor kDefaultDropIndicatorColor = QColor(0xff, 0x00, 0x00);
@@ -138,6 +148,7 @@ class WTrackTableView : public WLibraryTableView {
     void trackPlayedColorChanged(QColor col);
     void trackMissingColorChanged(QColor col);
     void trackInPlaylistColorChanged(QColor col);
+    void trackInPlaylistPlayedColorChanged(QColor col);
     void dropIndicatorColorChanged(QColor col);
 
   public slots:
@@ -216,6 +227,7 @@ class WTrackTableView : public WLibraryTableView {
     QColor m_trackPlayedColor;
     QColor m_trackMissingColor;
     QColor m_trackInPlaylistColor;
+    QColor m_trackInPlaylistPlayedColor;
     QColor m_dropIndicatorColor;
     bool m_sorting;
 
